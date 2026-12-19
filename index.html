@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What to watch tonight</title>
+<meta name="claude:search" content="A movie and series picker for Indian streaming apps. You tick the OTT apps you have, pick movie or series, your mood, languages and who you're watching with, and it suggests titles available on your apps. Dark movie-night look with poster-style cards and a Surprise me button. Like a watch recommendation quiz or a what-to-watch finder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f0c12;--panel:#1a1520;--line:#2c2433;--ink:#f4eff6;--mute:#a99db0;--pop:#ffc83d;--red:#e5383b}
+:root[data-theme=light]{color-scheme:light;--bg:#fbf7f2;--panel:#fff;--line:#e6ddd3;--ink:#1a1418;--mute:#6d6168;--pop:#c98a00;--red:#c62828}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:radial-gradient(120% 140% at 85% 0%,#3a0d12 0%,transparent 55%),var(--bg);border-bottom:1px solid var(--line)}
+:root[data-theme=light] header{background:radial-gradient(120% 140% at 85% 0%,#ffe1c2 0%,transparent 55%),var(--bg)}
+.top{display:flex;align-items:center;gap:10px;padding:18px 0 6px;color:var(--mute);font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 14px var(--red)}
+header h1{font-size:clamp(34px,6vw,54px);font-weight:900;padding:14px 0 6px;max-width:16ch}
+header p{color:var(--mute);margin:0 0 22px;max-width:60ch}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top"><span class="dot"></span>Movie night</div>
+    <h1>What should I watch tonight?</h1>
+    <p>Tell it which apps you have and what you're in the mood for. You'll get picks that are actually on your apps.</p>
+  </div>
+</header>
+
+<style>
+.picker{display:grid;gap:14px;padding:22px 0}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 16px 12px}
+.q h2{font-size:17px;font-weight:800;margin-bottom:10px}
+.q h2 small{font:500 13px Inter,sans-serif;color:var(--mute);margin-left:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 15px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-weight:600;font-size:15px;transition:.15s}
+.chip:hover{border-color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:1px;font-style:normal}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+</style>
+<section class="wrap picker" id="picker">
+  <div class="q"><h2>Which apps do you have? <small>pick all</small></h2><div class="chips" id="q-ott"></div></div>
+  <div class="row2">
+    <div class="q"><h2>Movie or series?</h2><div class="chips" id="q-type"></div></div>
+    <div class="q"><h2>Who's watching?</h2><div class="chips" id="q-who"></div></div>
+  </div>
+  <div class="q"><h2>What's the mood? <small>pick any</small></h2><div class="chips" id="q-mood"></div></div>
+  <div class="q"><h2>Languages <small>pick any</small></h2><div class="chips" id="q-lang"></div></div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding:8px 0 16px;border-top:1px solid var(--line);padding-top:24px}
+.bar h2{font-size:clamp(26px,4vw,36px);font-weight:900}
+.bar h2 span{color:var(--pop)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:9px 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);font-weight:700}
+.btn.main{background:var(--pop);border-color:var(--pop);color:#1a1200}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px;padding-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.poster{aspect-ratio:3/2;padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;position:relative}
+.poster h3{font-size:22px;font-weight:900;text-shadow:0 2px 12px rgba(0,0,0,.45);max-width:12ch}
+.tag{align-self:flex-start;font:700 12px Inter,sans-serif;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.45);backdrop-filter:blur(4px)}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.meta{font-size:13px;color:var(--mute);font-weight:500}
+.line{font-size:14.5px;margin:0;flex:1}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.plat{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.plat i{width:10px;height:10px;border-radius:50%}
+.seen{min-height:36px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:13px;color:var(--mute)}
+.empty{padding:40px 20px;text-align:center;color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:16px}
+.note{font-size:13px;color:var(--mute);padding:4px 0 40px}
+.note button{background:none;border:0;color:var(--pop);text-decoration:underline;padding:0;font-size:13px}
+</style>
+<section class="wrap">
+  <div class="bar">
+    <h2 id="count">Your picks</h2>
+    <div class="acts">
+      <button class="btn main" id="surprise">Surprise me</button>
+      <button class="btn" id="shuffle">Shuffle</button>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="note">Which app has which title is from late 2025, and it changes, so check the app before you settle in. <span id="seenNote"></span></p>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(5,3,8,.75);display:none;place-items:center;padding:18px;z-index:9}
+.modal.on{display:grid}
+.big{width:min(440px,100%);background:var(--panel);border-radius:22px;overflow:hidden;border:1px solid var(--line);animation:pop .35s ease}
+.big .poster{aspect-ratio:16/10}
+.big .poster h3{font-size:36px}
+.big .body{padding:16px 18px 18px}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+</style>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Tonight's pick"><div class="big" id="bigCard"></div></div>
+
+<script>
+{
+const OTT={N:["Netflix","#e50914"],P:["Prime Video","#00a8e1"],H:["JioHotstar","#1f6bff"],S:["SonyLIV","#f5a623"],Z:["ZEE5","#8230c6"],A:["Apple TV+","#9aa0a6"]};
+const MOODS={comedy:"Make me laugh",thriller:"Edge of my seat",crime:"Crime & gangsters",feelgood:"Feel-good",scifi:"Mind-bending / sci-fi",action:"Big action",drama:"Emotional drama",romance:"Romance",fantasy:"Fantasy",horror:"Horror",true:"True story"};
+const LANGS={hi:"Hindi",en:"English",south:"South Indian",ko:"Korean",world:"Other world"};
+const LANGNAME={hi:"Hindi",en:"English",ta:"Tamil",te:"Telugu",ml:"Malayalam",kn:"Kannada",ko:"Korean",es:"Spanish",de:"German"};
+const LGROUP=l=>["ta","te","ml","kn"].includes(l)?"south":["es","de"].includes(l)?"world":l;
+// [title, s/m, lang, ott, moods, family-friendly 1/0, one line]
+const D=[
+["Sacred Games","s","hi","N","crime thriller",0,"A Mumbai cop gets a call from a gangster: 25 days to save the city."],
+["Delhi Crime","s","hi","N","crime drama true",0,"Delhi Police chase down a brutal case, based on real events."],
+["Kota Factory","s","hi","N","drama comedy feelgood",1,"IIT aspirants in Kota and the teacher everyone wishes they had."],
+["Kohrra","s","hi","N","crime thriller",0,"A murder in rural Punjab pulls two cops into family secrets."],
+["Jamtara","s","hi","N","crime",0,"Small-town boys running a phone phishing racket."],
+["The Railway Men","s","hi","N","drama true thriller",1,"The night of the Bhopal gas leak and the railway staff who saved lives."],
+["Kaala Paani","s","hi","N","thriller scifi",0,"A mystery disease breaks out in the Andaman Islands."],
+["Heeramandi","s","hi","N","drama",0,"Courtesans of Lahore during the freedom struggle."],
+["Stranger Things","s","en","N","scifi horror thriller",1,"Kids hunt for a missing friend and find a monster from another world."],
+["Money Heist","s","es","N","thriller crime action",0,"The Professor's crew takes over the Royal Mint of Spain."],
+["Squid Game","s","ko","N","thriller",0,"Broke players risk their lives in deadly children's games."],
+["Wednesday","s","en","N","comedy fantasy",1,"Wednesday Addams solves murders at a school for outcasts."],
+["Dark","s","de","N","scifi thriller",0,"A time-travel mystery across four generations of one town."],
+["Breaking Bad","s","en","N","crime thriller drama",0,"A chemistry teacher turns into a drug kingpin."],
+["Black Mirror","s","en","N","scifi thriller",0,"Standalone stories about technology gone wrong."],
+["Crash Landing on You","s","ko","N","romance comedy",1,"A South Korean heiress paraglides by accident into North Korea."],
+["Extraordinary Attorney Woo","s","ko","N","drama feelgood",1,"A brilliant autistic lawyer takes on her first cases."],
+["Laapataa Ladies","m","hi","N","comedy feelgood",1,"Two brides get swapped on a train. Sweet and very funny."],
+["Maharaja","m","ta","N","thriller crime",0,"A barber's missing 'Lakshmi' hides a much darker story."],
+["Jawan","m","hi","N","action",1,"A man on a mission against corruption. Big SRK mass entertainer."],
+["Animal","m","hi","N","action drama",0,"A son's violent obsession with his father."],
+["RRR","m","te","N","action drama",1,"Two revolutionaries, one friendship, insane action."],
+["Dangal","m","hi","N","drama true feelgood",1,"A father trains his daughters into wrestling champions."],
+["Glass Onion","m","en","N","comedy thriller",1,"Detective Benoit Blanc solves a murder on a billionaire's island."],
+["Extraction","m","en","N","action",0,"A mercenary rescues a kidnapped boy in Dhaka."],
+["Don't Look Up","m","en","N","comedy scifi",1,"Two scientists try to warn the world about a comet. Nobody listens."],
+
+["Panchayat","s","hi","P","comedy feelgood drama",1,"An engineering grad takes a village secretary job in Phulera."],
+["Mirzapur","s","hi","P","crime action",0,"Guns, power and a mafia family in UP."],
+["The Family Man","s","hi","P","thriller action comedy",0,"A middle-class spy juggling family life and terror plots."],
+["Paatal Lok","s","hi","P","crime thriller",0,"A tired cop gets a high-profile case that drags him into the underworld."],
+["Farzi","s","hi","P","thriller crime",0,"A struggling artist becomes a master counterfeiter."],
+["Made in Heaven","s","hi","P","drama",0,"Delhi wedding planners and the secrets behind big fat weddings."],
+["The Boys","s","en","P","action comedy",0,"What if superheroes were the bad guys?"],
+["Reacher","s","en","P","action thriller",0,"An ex-military cop walks into town and finds a conspiracy."],
+["Fallout","s","en","P","scifi action",0,"Life 200 years after nuclear war, based on the video game."],
+["Shershaah","m","hi","P","action true drama",1,"Captain Vikram Batra's story from the Kargil War."],
+["Jai Bhim","m","ta","P","drama true",1,"A lawyer fights for a tribal woman whose husband vanished in custody."],
+["Pushpa: The Rise","m","te","P","action",0,"A labourer rises in the red sandalwood smuggling world."],
+["Stree 2","m","hi","P","horror comedy",1,"Chanderi faces a new headless terror. Scary and funny."],
+["Kantara","m","kn","P","action thriller fantasy",1,"Folklore, land and a man's clash with the forest officer."],
+["Kalki 2898 AD","m","te","P","scifi action fantasy",1,"A future epic built on Indian mythology."],
+["Drishyam 2","m","ml","P","thriller crime",1,"Georgekutty's buried secret comes back years later."],
+
+["12th Fail","m","hi","H","drama true feelgood",1,"From a Chambal village to IPS, never giving up."],
+["Manjummel Boys","m","ml","H","thriller true",1,"Friends on a trip, one falls into a deep cave. Based on a true story."],
+["Premalu","m","ml","H","romance comedy feelgood",1,"A sweet, funny Hyderabad love story."],
+["Special Ops","s","hi","H","thriller action",0,"A RAW officer tracks the mastermind behind years of attacks."],
+["Aarya","s","hi","H","crime drama",0,"A mother is pulled into her husband's drug business."],
+["The Night Manager","s","hi","H","thriller",0,"An ex-Navy officer goes undercover inside an arms dealer's circle."],
+["Criminal Justice","s","hi","H","crime drama",0,"A one-night stand ends in murder and a long courtroom fight."],
+["Game of Thrones","s","en","H","fantasy drama action",0,"Noble families fight for the Iron Throne while winter comes."],
+["House of the Dragon","s","en","H","fantasy drama",0,"The Targaryen civil war, 200 years before Game of Thrones."],
+["The Last of Us","s","en","H","scifi drama horror",0,"A smuggler escorts a teenage girl across a ruined America."],
+["Succession","s","en","H","drama",0,"A media billionaire's kids fight to take over the empire."],
+["The Bear","s","en","H","drama comedy",0,"A top chef comes home to run his family's chaotic sandwich shop."],
+["Shōgun","s","en","H","drama action",0,"An English sailor is shipwrecked in feudal Japan."],
+["Only Murders in the Building","s","en","H","comedy thriller",1,"Three neighbours start a true-crime podcast about a death in their building."],
+["Loki","s","en","H","scifi fantasy comedy",1,"The god of mischief gets caught by a time-policing agency."],
+["Oppenheimer","m","en","H","drama true",0,"The man who built the atom bomb, and what it cost him."],
+["Avengers: Endgame","m","en","H","action scifi",1,"The Avengers' last stand to undo Thanos's snap."],
+["Inside Out 2","m","en","H","comedy feelgood",1,"Riley turns 13 and new emotions move in, led by Anxiety."],
+
+["Scam 1992","s","hi","S","drama true crime",1,"The rise and fall of Harshad Mehta, Dalal Street's big bull."],
+["Rocket Boys","s","hi","S","drama true",1,"Homi Bhabha and Vikram Sarabhai build India's science dream."],
+["Gullak","s","hi","S","comedy feelgood",1,"Small, warm stories of a middle-class family in a small town."],
+["Maharani","s","hi","S","drama",0,"A housewife suddenly becomes Chief Minister of Bihar."],
+["Tabbar","s","hi","S","thriller crime drama",0,"A Punjabi family tries to cover up one deadly mistake."],
+["Undekhi","s","hi","S","thriller crime",0,"A murder is caught on camera at a rich family's wedding."],
+["2018","m","ml","S","drama true thriller",1,"The Kerala floods and the ordinary people who stepped up."],
+["Bramayugam","m","ml","S","horror fantasy",0,"A folk singer gets trapped in a mysterious mansion. Black and white horror."],
+
+["Sunflower","s","hi","Z","comedy crime",1,"A murder in a Mumbai housing society, and the oddball who lives there."],
+["Sirf Ek Bandaa Kaafi Hai","m","hi","Z","drama true",1,"A lawyer takes on a powerful godman in court."],
+["Gadar 2","m","hi","Z","action",1,"Tara Singh crosses into Pakistan again, this time for his son."],
+["Abhay","s","hi","Z","crime thriller",0,"A sharp cop investigates disturbing crimes, case by case."],
+
+["Ted Lasso","s","en","A","comedy feelgood",1,"An American football coach takes over an English soccer team."],
+["Severance","s","en","A","scifi thriller",0,"Office workers have their work memories split from their home lives."],
+["Slow Horses","s","en","A","thriller",0,"Washed-up British spies who keep stumbling into real cases."],
+["Silo","s","en","A","scifi thriller",0,"Thousands of people live in a giant underground silo. Why?"],
+["Shrinking","s","en","A","comedy drama",0,"A grieving therapist starts telling his patients exactly what he thinks."],
+["The Morning Show","s","en","A","drama",0,"Power and scandal behind a top TV morning show."],
+["CODA","m","en","A","drama feelgood",1,"The only hearing person in a deaf family dreams of singing."]
+].map(([t,ty,l,o,m,f,ln],i)=>({i,t,ty,l,o,m:m.split(" "),f,ln}));
+
+const QS={
+ ott:{el:"q-ott",multi:1,opts:Object.fromEntries(Object.entries(OTT).map(([k,v])=>[k,v[0]]))},
+ type:{el:"q-type",opts:{both:"Either",m:"Movie",s:"Series"}},
+ who:{el:"q-who",opts:{solo:"Just me",friends:"Friends",family:"Family"}},
+ mood:{el:"q-mood",multi:1,opts:MOODS},
+ lang:{el:"q-lang",multi:1,opts:LANGS}
+};
+let S={ott:["N","P"],type:"both",who:"solo",mood:["thriller"],lang:["hi","en"],seen:[],seed:1};
+try{const s=JSON.parse(localStorage.getItem("wtt"));if(s)S={...S,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem("wtt",JSON.stringify(S))}catch(e){}};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+const rnd=(n,k)=>((hash(n)+k*2654435761)>>>0)%1000;
+const posterBg=t=>{const h=hash(t),a=h%360,b=(a+40+h%80)%360;return `linear-gradient(135deg,hsl(${a} 65% 32%),hsl(${b} 70% 18%))`};
+
+function drawQs(){
+ for(const [k,q] of Object.entries(QS)){
+  document.getElementById(q.el).innerHTML=Object.entries(q.opts).map(([v,lab])=>{
+   const on=q.multi?S[k].includes(v):S[k]===v;
+   const dot=k==="ott"?`<i style="background:${OTT[v][1]}"></i>`:"";
+   return `<button class="chip" data-q="${k}" data-v="${v}" aria-pressed="${on}">${dot}${lab}</button>`}).join("");
+ }
+}
+
+function matches(){
+ return D.filter(d=>S.ott.includes(d.o)&&(S.type==="both"||d.ty===S.type)&&(!S.lang.length||S.lang.includes(LGROUP(d.l)))&&(S.who!=="family"||d.f)&&!S.seen.includes(d.t))
+  .map(d=>({d,sc:S.mood.length?d.m.filter(m=>S.mood.includes(m)).length:1}))
+  .filter(x=>x.sc>0)
+  .sort((a,b)=>b.sc-a.sc||rnd(a.d.t,S.seed)-rnd(b.d.t,S.seed))
+  .map(x=>x.d);
+}
+
+function card(d,big){
+ const o=OTT[d.o];
+ return `<article class="card"><div class="poster" style="background:${posterBg(d.t)}">
+  <span class="tag">${d.ty==="m"?"Movie":"Series"} · ${LANGNAME[d.l]}</span><h3>${esc(d.t)}</h3></div>
+  <div class="body"><div class="meta">${d.m.map(m=>MOODS[m]).join(" · ")}</div>
+  <p class="line">${esc(d.ln)}</p>
+  <div class="foot"><span class="plat"><i style="background:${o[1]}"></i>${o[0]}</span>
+  ${big?`<span style="display:flex;gap:6px"><button class="seen" data-again>Another</button><button class="seen" data-close>Close</button></span>`:`<button class="seen" data-seen="${esc(d.t)}">Seen it</button>`}</div></div></article>`;
+}
+
+function render(){
+ const list=matches();
+ document.getElementById("count").innerHTML=list.length?`<span>${list.length}</span> picks for you`:"No picks yet";
+ const g=document.getElementById("grid");
+ if(!S.ott.length) g.innerHTML=`<div class="empty">Pick at least one app above.</div>`;
+ else if(!list.length) g.innerHTML=`<div class="empty">Nothing matches all of that. Try adding a language or another mood.</div>`;
+ else g.innerHTML=list.map(d=>card(d)).join("");
+ document.getElementById("seenNote").innerHTML=S.seen.length?`You've hidden ${S.seen.length} you've seen. <button id="unseen">Show them again</button>`:"";
+ save();
+}
+
+document.addEventListener("click",e=>{
+ const c=e.target.closest(".chip");
+ if(c){const {q,v}=c.dataset;if(QS[q].multi){S[q]=S[q].includes(v)?S[q].filter(x=>x!==v):[...S[q],v]}else S[q]=v;drawQs();render();return}
+ const s=e.target.closest("[data-seen]");
+ if(s){S.seen.push(s.dataset.seen);render();return}
+ if(e.target.id==="unseen"){S.seen=[];render();return}
+ if(e.target.id==="shuffle"){S.seed++;render();return}
+ if(e.target.id==="surprise"||e.target.closest("[data-again]")){surprise();return}
+ if(e.target.closest("[data-close]")||e.target.id==="modal")closeM();
+});
+addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
+function surprise(){
+ const list=matches();if(!list.length)return;
+ const top=list.filter(d=>d.m.filter(m=>S.mood.includes(m)).length>=1);const pool=top.length?top:list;
+ const d=pool[Math.floor(Math.random()*pool.length)];
+ document.getElementById("bigCard").innerHTML=card(d,1);
+ document.getElementById("modal").classList.add("on");
+}
+function closeM(){document.getElementById("modal").classList.remove("on")}
+
+const h=window.claude?.hot;
+if(h){h.snapshot(()=>S);h.ready(d=>{if(d&&d.ott)S={...S,...d};drawQs();render()})}
+else{drawQs();render()}
+}
+</script>
+</body>
+</html>
