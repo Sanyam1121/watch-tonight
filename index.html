@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0f0c12">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>What to watch tonight</title>
 <meta name="claude:search" content="A movie and series picker for Indian streaming apps. You tick the OTT apps you have, pick movie or series, your mood, languages and who you're watching with, and it suggests titles available on your apps. Dark movie-night look with poster-style cards and a Surprise me button. Like a watch recommendation quiz or a what-to-watch finder.">
@@ -60,7 +63,15 @@ header p{color:var(--mute);margin:0 0 22px;max-width:60ch}
 </section>
 
 <style>
-.bar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding:8px 0 16px;border-top:1px solid var(--line);padding-top:24px}
+.bar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding:8px 0 12px;border-top:1px solid var(--line);padding-top:24px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:16px}
+.tools input{flex:1 1 220px;min-height:44px;font:inherit;font-size:16px;color:inherit;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel)}
+.tools input:focus{outline:2px solid var(--pop);outline-offset:1px}
+.btn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.heart{min-height:36px;min-width:36px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:16px;line-height:1;color:var(--mute)}
+.heart[aria-pressed=true]{color:var(--red);border-color:var(--red)}
+.foot .r{display:flex;gap:6px}
+.share{display:inline-flex;align-items:center;min-height:36px;padding:4px 10px;border-radius:10px;background:#25d366;color:#06301a;font-size:13px;font-weight:700;text-decoration:none}
 .bar h2{font-size:clamp(26px,4vw,36px);font-weight:900}
 .bar h2 span{color:var(--pop)}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -89,6 +100,10 @@ header p{color:var(--mute);margin:0 0 22px;max-width:60ch}
       <button class="btn main" id="surprise">Surprise me</button>
       <button class="btn" id="shuffle">Shuffle</button>
     </div>
+  </div>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search a title…" aria-label="Search titles" autocomplete="off">
+    <button class="btn" id="wlBtn" aria-pressed="false">♥ Watchlist <span id="wlCount"></span></button>
   </div>
   <div class="grid" id="grid"></div>
   <p class="note">Which app has which title is from late 2025, and it changes, so check the app before you settle in. <span id="seenNote"></span></p>
@@ -207,7 +222,8 @@ const QS={
  mood:{el:"q-mood",multi:1,opts:MOODS},
  lang:{el:"q-lang",multi:1,opts:LANGS}
 };
-let S={ott:["N","P"],type:"both",who:"solo",mood:["thriller"],lang:["hi","en"],seen:[],seed:1};
+let S={ott:["N","P"],type:"both",who:"solo",mood:["thriller"],lang:["hi","en"],seen:[],wl:[],seed:1};
+let showWl=false,q="";
 try{const s=JSON.parse(localStorage.getItem("wtt"));if(s)S={...S,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem("wtt",JSON.stringify(S))}catch(e){}};
 
@@ -226,6 +242,8 @@ function drawQs(){
 }
 
 function matches(){
+ if(showWl)return D.filter(d=>S.wl.includes(d.t)&&(!q||d.t.toLowerCase().includes(q)));
+ if(q)return D.filter(d=>d.t.toLowerCase().includes(q)&&!S.seen.includes(d.t));
  return D.filter(d=>S.ott.includes(d.o)&&(S.type==="both"||d.ty===S.type)&&(!S.lang.length||S.lang.includes(LGROUP(d.l)))&&(S.who!=="family"||d.f)&&!S.seen.includes(d.t))
   .map(d=>({d,sc:S.mood.length?d.m.filter(m=>S.mood.includes(m)).length:1}))
   .filter(x=>x.sc>0)
@@ -240,14 +258,20 @@ function card(d,big){
   <div class="body"><div class="meta">${d.m.map(m=>MOODS[m]).join(" · ")}</div>
   <p class="line">${esc(d.ln)}</p>
   <div class="foot"><span class="plat"><i style="background:${o[1]}"></i>${o[0]}</span>
-  ${big?`<span style="display:flex;gap:6px"><button class="seen" data-again>Another</button><button class="seen" data-close>Close</button></span>`:`<button class="seen" data-seen="${esc(d.t)}">Seen it</button>`}</div></div></article>`;
+  <span class="r"><button class="heart" data-wl="${esc(d.t)}" aria-pressed="${S.wl.includes(d.t)}" aria-label="Save ${esc(d.t)} to watchlist">♥</button>
+  ${big?`<button class="seen" data-again>Another</button><button class="seen" data-close>Close</button>`:`<button class="seen" data-seen="${esc(d.t)}">Seen it</button>`}</span></div>
+  ${big?`<a class="share" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Tonight's pick: ${d.t} (${d.ty==="m"?"movie":"series"}, ${o[0]}). ${d.ln}`)}">Share on WhatsApp</a>`:""}</div></article>`;
 }
 
 function render(){
  const list=matches();
- document.getElementById("count").innerHTML=list.length?`<span>${list.length}</span> picks for you`:"No picks yet";
+ document.getElementById("count").innerHTML=showWl?`<span>${list.length}</span> on your watchlist`:q?`<span>${list.length}</span> found`:list.length?`<span>${list.length}</span> picks for you`:"No picks yet";
+ document.getElementById("wlCount").textContent=S.wl.length?`(${S.wl.length})`:"";
+ document.getElementById("wlBtn").setAttribute("aria-pressed",showWl);
  const g=document.getElementById("grid");
- if(!S.ott.length) g.innerHTML=`<div class="empty">Pick at least one app above.</div>`;
+ if(showWl&&!list.length) g.innerHTML=`<div class="empty">Nothing saved yet. Tap ♥ on any title to save it for later.</div>`;
+ else if(q&&!list.length) g.innerHTML=`<div class="empty">No title matches “${esc(q)}”.</div>`;
+ else if(!S.ott.length&&!q&&!showWl) g.innerHTML=`<div class="empty">Pick at least one app above.</div>`;
  else if(!list.length) g.innerHTML=`<div class="empty">Nothing matches all of that. Try adding a language or another mood.</div>`;
  else g.innerHTML=list.map(d=>card(d)).join("");
  document.getElementById("seenNote").innerHTML=S.seen.length?`You've hidden ${S.seen.length} you've seen. <button id="unseen">Show them again</button>`:"";
@@ -257,6 +281,9 @@ function render(){
 document.addEventListener("click",e=>{
  const c=e.target.closest(".chip");
  if(c){const {q,v}=c.dataset;if(QS[q].multi){S[q]=S[q].includes(v)?S[q].filter(x=>x!==v):[...S[q],v]}else S[q]=v;drawQs();render();return}
+ const w=e.target.closest("[data-wl]");
+ if(w){const t=w.dataset.wl;S.wl=S.wl.includes(t)?S.wl.filter(x=>x!==t):[...S.wl,t];w.setAttribute("aria-pressed",S.wl.includes(t));render();return}
+ if(e.target.closest("#wlBtn")){showWl=!showWl;render();return}
  const s=e.target.closest("[data-seen]");
  if(s){S.seen.push(s.dataset.seen);render();return}
  if(e.target.id==="unseen"){S.seen=[];render();return}
@@ -265,6 +292,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("[data-close]")||e.target.id==="modal")closeM();
 });
 addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
+document.getElementById("search").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase();render()});
 function surprise(){
  const list=matches();if(!list.length)return;
  const top=list.filter(d=>d.m.filter(m=>S.mood.includes(m)).length>=1);const pool=top.length?top:list;
@@ -279,5 +307,6 @@ if(h){h.snapshot(()=>S);h.ready(d=>{if(d&&d.ott)S={...S,...d};drawQs();render()}
 else{drawQs();render()}
 }
 </script>
+<script>try{if("serviceWorker"in navigator&&location.protocol==="https:"&&location.hostname.endsWith("github.io"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}</script>
 </body>
 </html>
